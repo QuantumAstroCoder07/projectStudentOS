@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom';
 import { Home, Map, Clock, BarChart3, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage, type TKey } from '@/contexts/LanguageContext';
 
 const items = [
-  { to: '/app', label: 'Home', icon: Home, end: true },
-  { to: '/app/roadmap', label: 'Plan', icon: Map },
-  { to: '/app/timer', label: 'Study', icon: Clock },
-  { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/app/profile', label: 'Profile', icon: User },
+  { to: '/app', labelKey: 'home' as TKey, icon: Home, end: true },
+  { to: '/app/roadmap', labelKey: 'plan' as TKey, icon: Map },
+  { to: '/app/timer', labelKey: 'study' as TKey, icon: Clock },
+  { to: '/app/analytics', labelKey: 'analytics' as TKey, icon: BarChart3 },
+  { to: '/app/profile', labelKey: 'profile' as TKey, icon: User },
 ];
 
 export function MobileNav() {
+  const { t } = useLanguage();
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 glass border-t border-ink-700/40 px-2 py-1.5 flex items-center justify-around">
       {items.map((item) => {
@@ -28,7 +30,7 @@ export function MobileNav() {
             }
           >
             <Icon size={20} />
-            <span className="font-medium">{item.label}</span>
+            <span className="font-medium">{t(item.labelKey)}</span>
           </NavLink>
         );
       })}

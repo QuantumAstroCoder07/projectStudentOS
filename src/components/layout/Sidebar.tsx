@@ -25,32 +25,34 @@ import {
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { Shield } from 'lucide-react';
+import { useLanguage, type TKey } from '@/contexts/LanguageContext';
+import { Shield, Languages } from 'lucide-react';
 
 const navItems = [
-  { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/app/profile', label: 'My Profile', icon: User },
-  { to: '/app/roadmap', label: 'My Roadmap', icon: Map },
-  { to: '/app/syllabus', label: 'My Syllabus', icon: BookOpen },
-  { to: '/app/subjects', label: 'Subjects', icon: Library },
-  { to: '/app/daily-log', label: 'Daily Log', icon: Calendar },
-  { to: '/app/timer', label: 'Study Timer', icon: Clock },
-  { to: '/app/exams', label: 'Exams', icon: FileText },
-  { to: '/app/performance', label: 'Performance', icon: TrendingUp },
-  { to: '/app/attention', label: 'Emergency Attention', icon: AlertTriangle },
-  { to: '/app/goals', label: 'Goals', icon: Target },
-  { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/app/resources', label: 'Resources', icon: FolderOpen },
-  { to: '/app/community', label: 'Community', icon: Users },
-  { to: '/app/achievements', label: 'Achievements', icon: Award },
-  { to: '/app/mentor', label: 'AI Mentor', icon: Bot },
-  { to: '/app/settings', label: 'Settings', icon: Settings },
+  { to: '/app', labelKey: 'dashboard' as TKey, icon: LayoutDashboard, end: true },
+  { to: '/app/profile', labelKey: 'myProfile' as TKey, icon: User },
+  { to: '/app/roadmap', labelKey: 'myRoadmap' as TKey, icon: Map },
+  { to: '/app/syllabus', labelKey: 'mySyllabus' as TKey, icon: BookOpen },
+  { to: '/app/subjects', labelKey: 'subjects' as TKey, icon: Library },
+  { to: '/app/daily-log', labelKey: 'dailyLog' as TKey, icon: Calendar },
+  { to: '/app/timer', labelKey: 'studyTimer' as TKey, icon: Clock },
+  { to: '/app/exams', labelKey: 'exams' as TKey, icon: FileText },
+  { to: '/app/performance', labelKey: 'performance' as TKey, icon: TrendingUp },
+  { to: '/app/attention', labelKey: 'emergencyAttention' as TKey, icon: AlertTriangle },
+  { to: '/app/goals', labelKey: 'goals' as TKey, icon: Target },
+  { to: '/app/analytics', labelKey: 'analytics' as TKey, icon: BarChart3 },
+  { to: '/app/resources', labelKey: 'resources' as TKey, icon: FolderOpen },
+  { to: '/app/community', labelKey: 'community' as TKey, icon: Users },
+  { to: '/app/achievements', labelKey: 'achievements' as TKey, icon: Award },
+  { to: '/app/mentor', labelKey: 'aiMentor' as TKey, icon: Bot },
+  { to: '/app/settings', labelKey: 'settings' as TKey, icon: Settings },
 ];
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { isAdmin } = useAuth();
+  const { lang, setLang, t } = useLanguage();
 
   return (
     <nav className="flex flex-col gap-0.5 px-3 py-4 overflow-y-auto h-full">
@@ -82,7 +84,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               }
             >
               <Icon size={18} className="shrink-0" />
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </NavLink>
           );
         })}
@@ -93,7 +95,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-400 hover:text-ink-100 hover:bg-ink-800/50 transition-all duration-200"
         >
           {theme === 'dark' ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
-          <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          <span>{theme === 'dark' ? t('lightMode') : t('darkMode')}</span>
+        </button>
+        <button
+          onClick={() => setLang(lang === 'en' ? 'bn' : 'en')}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-400 hover:text-ink-100 hover:bg-ink-800/50 transition-all duration-200"
+        >
+          <Languages size={18} className="shrink-0" />
+          <span>{lang === 'en' ? 'বাংলায় যান' : 'Switch to English'}</span>
         </button>
         <p className="text-ink-600 text-xs">v1.0 · Student OS</p>
         {isAdmin && (

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bell, Menu, Moon, Sun, Command } from 'lucide-react';
+import { Search, Bell, Menu, Moon, Sun, Command, Languages } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/lib/supabase';
 import { getInitials, formatTimeAgo } from '@/lib/utils';
 import type { Notification } from '@/lib/types';
@@ -10,6 +11,7 @@ import type { Notification } from '@/lib/types';
 export function TopBar({ onMenuClick, onOpenSearch }: { onMenuClick: () => void; onOpenSearch: () => void }) {
   const { profile, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotif, setShowNotif] = useState(false);
@@ -45,7 +47,7 @@ export function TopBar({ onMenuClick, onOpenSearch }: { onMenuClick: () => void;
           className="flex items-center gap-2 px-3 py-2 rounded-xl bg-ink-800/50 text-ink-400 hover:text-ink-200 hover:bg-ink-800 transition-colors text-sm min-w-[200px] lg:min-w-[300px]"
         >
           <Search size={16} />
-          <span>Search Student OS...</span>
+          <span>{t('searchStudentOS')}</span>
           <kbd className="ml-auto hidden lg:flex items-center gap-0.5 text-xs text-ink-500 bg-ink-700/50 px-1.5 py-0.5 rounded">
             <Command size={10} />K
           </kbd>
@@ -55,6 +57,15 @@ export function TopBar({ onMenuClick, onOpenSearch }: { onMenuClick: () => void;
       <div className="flex items-center gap-2">
         <button onClick={toggleTheme} className="btn-ghost p-2">
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+
+        <button
+          onClick={() => setLang(lang === 'en' ? 'bn' : 'en')}
+          className="btn-ghost px-2 gap-1 text-xs font-semibold"
+          title={lang === 'en' ? 'বাংলায় যান' : 'Switch to English'}
+        >
+          <Languages size={18} />
+          {lang === 'en' ? 'BN' : 'EN'}
         </button>
 
         <div className="relative">

@@ -12,7 +12,7 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (updates: Partial<Profile>) => Promise<void>;
+  updateProfile: (updates: Partial<Profile>) => Promise<{ error: string | null }>;
   deleteAccount: () => Promise<{ error: string | null }>;
 };
 
@@ -112,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
-    if (!session?.user) return;
+    if (!session?.user) return { error: 'You are signed out. Please log in again.' };
     // Never allow is_admin to be set via updateProfile
     const safeUpdates = { ...updates };
     delete safeUpdates.is_admin;
@@ -122,9 +122,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('user_id', session.user.id);
     if (error) {
       console.error('Update profile error:', error);
-      return;
+      return { error: 'Could not save your profile. Please try again.' };
     }
     setProfile((prev) => (prev ? { ...prev, ...safeUpdates } as Profile : prev));
+    return { error: null };
   };
 
   const deleteAccount = async () => {

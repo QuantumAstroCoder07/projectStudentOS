@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Users, MessageCircle, Plus, Heart, Bookmark, Flag, Send, Search, AtSign, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users, MessageCircle, Plus, Heart, Bookmark, Flag, Send, Search, AtSign, Trash2, ChevronDown, ChevronUp, UserPlus, UserCheck, Clock, Check, X, UserMinus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { Card } from '@/components/ui/Card';
@@ -9,9 +9,9 @@ import { Badge } from '@/components/ui/Badge';
 import { PageLoader, EmptyState } from '@/components/ui/Feedback';
 import { getInitials, formatTimeAgo } from '@/lib/utils';
 import { useStudentData } from '@/hooks/useStudentData';
-import type { PublicProfile, CommunityPost, CommunityComment } from '@/lib/types';
+import type { PublicProfile, CommunityPost, CommunityComment, FriendRequest } from '@/lib/types';
 
-type Tab = 'feed' | 'discover';
+type Tab = 'feed' | 'discover' | 'friends';
 
 export function CommunityPage() {
   const { profile } = useAuth();
@@ -35,6 +35,8 @@ export function CommunityPage() {
   const [searchResults, setSearchResults] = useState<PublicProfile[]>([]);
   const [searching, setSearching] = useState(false);
   const [selectedUser, setSelectedUser] = useState<PublicProfile | null>(null);
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [friendProfiles, setFriendProfiles] = useState<Record<string, PublicProfile>>({});
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -123,6 +125,85 @@ export function CommunityPage() {
     const timer = setTimeout(() => handleSearch(searchQuery), 300);
     return () => clearTimeout(timer);
   }, [searchQuery, handleSearch]);
+
+  const loadFriendData = useCallback(async () => {
+    if (!profile) return;
+    const { data: requests } = await supabase
+      .from('friend_requests')
+      .select('*')
+      .or(`requester_id.eq.${profile.user_id},addressee_id.eq.${profile.user_id}`)
+      .order('created_at', { ascending: false });
+    if (!requests) return;
+    setFriendRequests(requests as FriendRequest[]);
+    const otherIds = (requests as FriendRequest[]).map((r) =>
+      r.requester_id === profile.user_id ? r.addressee_id : r.requester_id
+    );
+    if (otherIds.length > 0) {
+      const { data: people } = await supabase.from('public_profiles').select('*').in('user_id', otherIds);
+      if (people) {
+        const map: Record<string, PublicProfile> = {};
+        (people as PublicProfile[]).forEach((p) => { map[p.user_id] = p; });
+        setFriendProfiles(map);
+      }
+    } else {
+      setFriendProfiles({});
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    loadFriendData();
+  }, [loadFriendData]);
+
+  const myId = profile?.user_id;
+
+  const friendStatusFor = (userId: string): 'friends' | 'pending_out' | 'pending_in' | 'none' => {
+    if (!myId || userId === myId) return 'none';
+    const rel = friendRequests.find(
+      (r) => (r.requester_id === userId && r.addressee_id === myId) || (r.addressee_id === userId && r.requester_id === myId)
+    );
+    if (!rel) return 'none';
+    if (rel.status === 'accepted') return 'friends';
+    return rel.requester_id === myId ? 'pending_out' : 'pending_in';
+  };
+
+  const sendFriendRequest = async (addresseeId: string) => {
+    const { error: err } = await supabase.from('friend_requests').insert({ addressee_id: addresseeId });
+    if (err) {
+      setError('Could not send the friend request. Please try again.');
+      return;
+    }
+    loadFriendData();
+  };
+
+  const respondToRequest = async (requestId: string, accept: boolean) => {
+    if (accept) {
+      const { error: err } = await supabase.from('friend_requests').update({ status: 'accepted' }).eq('id', requestId);
+      if (err) {
+        setError('Could not accept the request. Please try again.');
+        return;
+      }
+    } else {
+      const { error: err } = await supabase.from('friend_requests').delete().eq('id', requestId);
+      if (err) {
+        setError('Could not remove the request. Please try again.');
+        return;
+      }
+    }
+    loadFriendData();
+  };
+
+  const removeFriend = async (requestId: string) => {
+    const { error: err } = await supabase.from('friend_requests').delete().eq('id', requestId);
+    if (err) {
+      setError('Could not remove friend. Please try again.');
+      return;
+    }
+    loadFriendData();
+  };
+
+  const incomingRequests = friendRequests.filter((r) => r.status === 'pending' && r.addressee_id === myId);
+  const outgoingRequests = friendRequests.filter((r) => r.status === 'pending' && r.requester_id === myId);
+  const acceptedFriends = friendRequests.filter((r) => r.status === 'accepted');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,6 +339,15 @@ export function CommunityPage() {
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'feed' ? 'bg-accent-500 text-white' : 'text-ink-400 hover:text-ink-100'}`}
         >
           <MessageCircle size={14} className="inline mr-1.5" /> Feed
+        </button>
+        <button
+          onClick={() => setTab('friends')}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'friends' ? 'bg-accent-500 text-white' : 'text-ink-400 hover:text-ink-100'}`}
+        >
+          <UserCheck size={14} className="inline mr-1.5" /> Friends
+          {incomingRequests.length > 0 && (
+            <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-error text-white text-[10px] font-bold">{incomingRequests.length}</span>
+          )}
         </button>
         <button
           onClick={() => setTab('discover')}
@@ -413,6 +503,110 @@ export function CommunityPage() {
         </>
       )}
 
+      {tab === 'friends' && (
+        <div className="space-y-4">
+          {incomingRequests.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-ink-200 uppercase tracking-wide">Friend Requests</h3>
+              {incomingRequests.map((req) => {
+                const person = friendProfiles[req.requester_id];
+                return (
+                  <Card key={req.id}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-accent-500/20 text-accent-400 flex items-center justify-center text-sm font-semibold shrink-0">
+                        {getInitials(person?.full_name || person?.username || '?')}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-ink-100 truncate">{person?.full_name || 'Student'}</p>
+                        <p className="text-xs text-accent-400">@{person?.username || 'unknown'}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => respondToRequest(req.id, true)}>
+                          <Check size={14} /> Accept
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => respondToRequest(req.id, false)}>
+                          <X size={14} /> Decline
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+
+          {outgoingRequests.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-ink-200 uppercase tracking-wide">Sent, waiting for reply</h3>
+              {outgoingRequests.map((req) => {
+                const person = friendProfiles[req.addressee_id];
+                return (
+                  <Card key={req.id}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-ink-800 text-ink-300 flex items-center justify-center text-sm font-semibold shrink-0">
+                        {getInitials(person?.full_name || person?.username || '?')}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-ink-100 truncate">{person?.full_name || 'Student'}</p>
+                        <p className="text-xs text-accent-400">@{person?.username || 'unknown'}</p>
+                      </div>
+                      <Button size="sm" variant="ghost" onClick={() => removeFriend(req.id)}>
+                        <X size={14} /> Cancel
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+
+          {acceptedFriends.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-ink-200 uppercase tracking-wide">My Friends</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {acceptedFriends.map((req) => {
+                  const friendId = req.requester_id === myId ? req.addressee_id : req.requester_id;
+                  const person = friendProfiles[friendId];
+                  return (
+                    <Card key={req.id} className="card-hover cursor-pointer">
+                      <div onClick={() => person && setSelectedUser(person)}>
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-xl bg-accent-500/20 text-accent-400 flex items-center justify-center text-lg font-semibold shrink-0">
+                            {getInitials(person?.full_name || person?.username || '?')}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-ink-100 truncate">{person?.full_name || 'Student'}</p>
+                            <p className="text-xs text-accent-400">@{person?.username || 'unknown'}</p>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); removeFriend(req.id); }}
+                            className="btn-ghost p-2 text-ink-500 hover:text-error"
+                            title="Remove friend"
+                          >
+                            <UserMinus size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {incomingRequests.length === 0 && outgoingRequests.length === 0 && acceptedFriends.length === 0 && (
+            <Card>
+              <EmptyState
+                icon={<UserCheck size={32} />}
+                title="No friends yet"
+                description="Use Discover People to search a username and send a friend request. Accepted friends will show up here."
+                action={<Button onClick={() => setTab('discover')}><Search size={16} /> Discover People</Button>}
+              />
+            </Card>
+          )}
+        </div>
+      )}
+
       {tab === 'discover' && (
         <div className="space-y-4">
           <div className="relative">
@@ -465,6 +659,26 @@ export function CommunityPage() {
                               {user.class_grade && <Badge variant="gray">{user.class_grade}</Badge>}
                               {user.target_exam && <Badge variant="blue">{user.target_exam}</Badge>}
                             </div>
+                            <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                              {friendStatusFor(user.user_id) === 'none' && (
+                                <Button size="sm" variant="secondary" onClick={() => sendFriendRequest(user.user_id)}>
+                                  <UserPlus size={14} /> Add Friend
+                                </Button>
+                              )}
+                              {friendStatusFor(user.user_id) === 'pending_out' && (
+                                <Button size="sm" variant="ghost" disabled>
+                                  <Clock size={14} /> Request Sent
+                                </Button>
+                              )}
+                              {friendStatusFor(user.user_id) === 'pending_in' && (
+                                <Button size="sm" variant="secondary" disabled>
+                                  <Clock size={14} /> Wants to connect
+                                </Button>
+                              )}
+                              {friendStatusFor(user.user_id) === 'friends' && (
+                                <Badge variant="blue"><UserCheck size={12} className="inline mr-1" />Friends</Badge>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -510,6 +724,30 @@ export function CommunityPage() {
               <div>
                 <p className="text-xs text-ink-400 uppercase tracking-wide mb-1">Bio</p>
                 <p className="text-sm text-ink-200">{selectedUser.bio}</p>
+              </div>
+            )}
+            {selectedUser.user_id !== myId && (
+              <div className="pt-1">
+                {friendStatusFor(selectedUser.user_id) === 'none' && (
+                  <Button className="w-full" onClick={() => sendFriendRequest(selectedUser.user_id)}>
+                    <UserPlus size={16} /> Add Friend
+                  </Button>
+                )}
+                {friendStatusFor(selectedUser.user_id) === 'pending_out' && (
+                  <Button variant="ghost" className="w-full" disabled>
+                    <Clock size={16} /> Friend Request Sent
+                  </Button>
+                )}
+                {friendStatusFor(selectedUser.user_id) === 'pending_in' && (
+                  <Button variant="secondary" className="w-full" disabled>
+                    <Clock size={16} /> Waiting for their response
+                  </Button>
+                )}
+                {friendStatusFor(selectedUser.user_id) === 'friends' && (
+                  <div className="flex items-center justify-center gap-2 py-2 text-accent-400 text-sm font-medium">
+                    <UserCheck size={16} /> You are friends
+                  </div>
+                )}
               </div>
             )}
           </div>

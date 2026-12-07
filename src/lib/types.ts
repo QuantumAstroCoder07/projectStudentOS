@@ -253,3 +253,11 @@ export type CommunityComment = {
   content: string;
   created_at: string;
 };
+
+export type FriendRequest = {
+  id: string;
+  requester_id: string;
+  addressee_id: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  created_at: string;
+};

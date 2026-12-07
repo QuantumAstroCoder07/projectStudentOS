@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GraduationCap, ArrowRight, ArrowLeft, Check, Target, Map } from 'lucide-react';
+import { GraduationCap, ArrowRight, ArrowLeft, Check, Target, Map, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 
@@ -11,6 +11,7 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [data, setData] = useState({
     username: profile?.username || '',
@@ -40,7 +41,13 @@ export function OnboardingPage() {
 
   const finish = async () => {
     setSaving(true);
-    await updateProfile(data);
+    setError(null);
+    const { error: profileError } = await updateProfile(data);
+    if (profileError) {
+      setError(profileError);
+      setSaving(false);
+      return;
+    }
     // Enroll student in subjects for their selected curriculum (class)
     const curriculumName = data.class_grade === 'Class 9' || data.class_grade === 'Class 10' ? 'SSC Science' : data.class_grade;
     const { data: curriculum } = await supabase
@@ -93,13 +100,6 @@ export function OnboardingPage() {
         }
       }
 
-      // Create some demo goals
-      await supabase.from('goals').insert([
-        { user_id: profile.user_id, type: 'syllabus', title: 'Complete 70% Physics syllabus', target_value: 70, current_value: 0, unit: '%', deadline: '2026-09-30', status: 'active' },
-        { user_id: profile.user_id, type: 'study_hours', title: 'Study 30 hours this week', target_value: 30, current_value: 0, unit: 'hours', deadline: null, status: 'active' },
-        { user_id: profile.user_id, type: 'exam_score', title: 'Score 85% in next mock exam', target_value: 85, current_value: 0, unit: '%', deadline: '2026-12-31', status: 'active' },
-      ]);
-
       // Create welcome notification
       await supabase.from('notifications').insert({
         user_id: profile.user_id,
@@ -110,7 +110,7 @@ export function OnboardingPage() {
     }
     await refreshProfile();
     setSaving(false);
-    navigate('/app');
+    navigate('/app', { replace: true });
   };
 
   return (
@@ -187,10 +187,7 @@ export function OnboardingPage() {
                       <button
                         key={c}
                         type="button"
-                        onClick={() => {
-                          update('class_grade', c);
-                          update('curriculum', c === 'Class 9' || c === 'Class 10' ? 'SSC Science' : c);
-                        }}
+                        onClick={() => update('class_grade', c)}
                         className={`py-2.5 rounded-xl border text-sm font-medium transition-all ${
                           data.class_grade === c
                             ? 'border-accent-500 bg-accent-500/10 text-accent-400'
@@ -294,6 +291,13 @@ export function OnboardingPage() {
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="mt-6 flex items-start gap-2 p-3 rounded-xl bg-error/10 border border-error/30 text-sm text-error">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
