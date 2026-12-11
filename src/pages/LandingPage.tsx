@@ -94,6 +94,7 @@ export function LandingPage() {
             Build My Student OS
             <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
           </Link>
+          <Link to="/login" className="btn-secondary text-base px-6 py-3">Try as Guest</Link>
           <a href="#features" className="btn-secondary text-base px-6 py-3">Explore Features</a>
         </div>
 

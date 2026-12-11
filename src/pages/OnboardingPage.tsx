@@ -44,9 +44,9 @@ export function OnboardingPage() {
     setError(null);
     const { error: profileError } = await updateProfile(data);
     if (profileError) {
+      // Show the error but let the user in anyway — a failed save must never
+      // trap them on this page (the app reads the saved profile after refresh).
       setError(profileError);
-      setSaving(false);
-      return;
     }
     // Enroll student in subjects for their selected curriculum (class)
     const curriculumName = data.class_grade === 'Class 9' || data.class_grade === 'Class 10' ? 'SSC Science' : data.class_grade;
@@ -110,6 +110,11 @@ export function OnboardingPage() {
     }
     await refreshProfile();
     setSaving(false);
+    navigate('/app', { replace: true });
+  };
+
+  const enterAnyway = async () => {
+    await refreshProfile();
     navigate('/app', { replace: true });
   };
 
@@ -306,15 +311,22 @@ export function OnboardingPage() {
             <button onClick={back} disabled={step === 0} className="btn-ghost">
               <ArrowLeft size={16} /> Back
             </button>
-            {step < 4 ? (
-              <button onClick={next} className="btn-primary">
-                Continue <ArrowRight size={16} />
-              </button>
-            ) : (
-              <button onClick={finish} disabled={saving} className="btn-primary">
-                {saving ? 'Setting up...' : 'Enter Student OS'} <ArrowRight size={16} />
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {error && (
+                <button onClick={enterAnyway} className="btn-ghost text-sm">
+                  Continue anyway
+                </button>
+              )}
+              {step < 4 ? (
+                <button onClick={next} className="btn-primary">
+                  Continue <ArrowRight size={16} />
+                </button>
+              ) : (
+                <button onClick={finish} disabled={saving} className="btn-primary">
+                  {saving ? 'Setting up...' : 'Enter Student OS'} <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
