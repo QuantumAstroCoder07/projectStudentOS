@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Mail, Lock, AlertCircle, Eye, EyeOff, AtSign, CheckCircle, ArrowLeft, User, Shield, Play } from 'lucide-react';
+import { GraduationCap, Mail, Lock, AlertCircle, Eye, EyeOff, AtSign, CheckCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 
@@ -64,20 +64,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [showForgot, setShowForgot] = useState(false);
-
-  const quickSignIn = async (demoEmail: string, demoPassword: string, key: string) => {
-    setError(null);
-    setDemoLoading(key);
-    const { error: err } = await signIn(demoEmail, demoPassword);
-    if (err) {
-      setError(err);
-      setDemoLoading(null);
-    } else {
-      navigate('/app');
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,47 +117,6 @@ export function LoginPage() {
       <div className="flex items-center justify-between mt-4">
         <button onClick={() => setShowForgot(true)} className="text-sm text-accent-400 hover:text-accent-300 font-medium">
           Forgot password?
-        </button>
-      </div>
-
-      {/* Quick access: guest + demo accounts (no real email needed) */}
-      <div className="mt-6 pt-5 border-t border-ink-700/40 space-y-2">
-        <p className="text-xs text-ink-500 text-center uppercase tracking-wide">Quick access</p>
-        <button
-          onClick={() => quickSignIn('guest@studentos.app', 'guest1234', 'guest')}
-          disabled={demoLoading !== null}
-          className="btn-secondary w-full"
-        >
-          {demoLoading === 'guest' ? (
-            <span className="w-4 h-4 border-2 border-accent-400 border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <Play size={16} />
-          )}
-          Continue as Guest
-        </button>
-        <button
-          onClick={() => quickSignIn('demo-user@studentos.app', 'demo1234', 'user')}
-          disabled={demoLoading !== null}
-          className="btn-secondary w-full"
-        >
-          {demoLoading === 'user' ? (
-            <span className="w-4 h-4 border-2 border-accent-400 border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <User size={16} />
-          )}
-          Try Demo Student Account
-        </button>
-        <button
-          onClick={() => quickSignIn('demo-admin@studentos.app', 'demo1234', 'admin')}
-          disabled={demoLoading !== null}
-          className="btn-secondary w-full"
-        >
-          {demoLoading === 'admin' ? (
-            <span className="w-4 h-4 border-2 border-accent-400 border-t-transparent rounded-full animate-spin" />
-          ) : (
-            <Shield size={16} />
-          )}
-          Try Demo Admin Account
         </button>
       </div>
 
